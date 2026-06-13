@@ -104,6 +104,47 @@ describe('booking under concurrency', () => {
     expect(res.statusCode).toBe(404);
   });
 
+  test('cancel frees the slot for rebooking', async () => {
+    const { slotId } = await seedSlot(ctx.app, { capacity: 1 });
+    const customerId = uuid();
+
+    const first = await postBooking(ctx.app, {
+      slotId,
+      customerId,
+      key: `rebook-a-${slotId}`
+    });
+    expect(first.statusCode).toBe(201);
+    const bookingId = first.json().id;
+
+    const blocked = await postBooking(ctx.app, {
+      slotId,
+      customerId: uuid(),
+      key: `rebook-b-${slotId}`
+    });
+    expect(blocked.statusCode).toBe(409);
+
+    const cancel = await ctx.app.inject({ method: 'DELETE', url: `/bookings/${bookingId}` });
+    expect(cancel.statusCode).toBe(204);
+
+    const slotAfterCancel = await getSlot(ctx.app, slotId);
+    expect(slotAfterCancel.booked).toBe(0);
+
+    // Same customer books again — the partial unique index only guards
+    // *confirmed* bookings, so this must succeed.
+    const rebook = await postBooking(ctx.app, {
+      slotId,
+      customerId,
+      key: `rebook-c-${slotId}`
+    });
+    expect(rebook.statusCode).toBe(201);
+
+    const cancelAgain = await ctx.app.inject({
+      method: 'DELETE',
+      url: `/bookings/${bookingId}`
+    });
+    expect(cancelAgain.statusCode).toBe(409);
+  });
+
   test('same customer cannot double-book one slot even in parallel', async () => {
     const { slotId } = await seedSlot(ctx.app, { capacity: 5 });
     const customerId = uuid();

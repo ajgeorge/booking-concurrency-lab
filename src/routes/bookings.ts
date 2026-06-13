@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { translateDbError } from '../errors';
 import { DEFAULT_STRATEGY, STRATEGY_NAMES, strategies } from '../services';
+import { cancelBooking } from '../services/booking-cancel';
 import { serializeBooking } from '../types';
 
 const UUID_PATTERN =
@@ -44,6 +45,23 @@ export function registerBookingRoutes(app: FastifyInstance, pool: Pool): void {
       } catch (raw) {
         throw translateDbError(raw);
       }
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/bookings/:id',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['id'],
+          properties: { id: { type: 'string', pattern: UUID_PATTERN } }
+        }
+      }
+    },
+    async (req, reply) => {
+      await cancelBooking(pool, req.params.id);
+      return reply.code(204).send();
     }
   );
 }
