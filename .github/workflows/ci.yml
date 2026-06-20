@@ -20,3 +20,21 @@ jobs:
       # Integration tests spin up a real Postgres 16 via Testcontainers —
       # the docker daemon on ubuntu runners is all they need.
       - run: npm run test:integration
+
+  k6-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot the stack
+        run: docker compose up -d --build --wait
+      - uses: grafana/setup-k6-action@v1
+      - name: Stampede smoke (50 VUs)
+        run: k6 run load/stampede.js
+        env:
+          BASE_URL: http://localhost:3000
+          VUS: '50'
+          CAPACITY: '5'
+          STRATEGY: pessimistic
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs
