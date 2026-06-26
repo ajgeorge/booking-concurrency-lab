@@ -1,4 +1,5 @@
 import { bookNaive } from './booking-naive';
+import { bookOptimistic } from './booking-optimistic';
 import { bookPessimistic } from './booking-pessimistic';
 import type { BookingStrategy } from './strategy';
 
@@ -8,7 +9,8 @@ import type { BookingStrategy } from './strategy';
  */
 export const strategies: Record<string, BookingStrategy> = {
   naive: bookNaive,
-  pessimistic: bookPessimistic
+  pessimistic: bookPessimistic,
+  optimistic: bookOptimistic
 };
 
 export const STRATEGY_NAMES = Object.keys(strategies);
